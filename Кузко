@@ -4,7 +4,7 @@ import sqlite3
 import webbrowser
 
 
-bot = telebot.TeleBot('8245319939:AAGR2doXdSeL9QlP_4g9n5BREwb9rbWmSHc')
+bot = telebot.TeleBot('мой токен:)')
 name = ''
 API='5e2030aa2d00712c8c1fe80c6bff3ae8'
 

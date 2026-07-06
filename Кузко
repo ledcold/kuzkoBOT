@@ -1,0 +1,135 @@
+import telebot
+from telebot import types
+import sqlite3
+import webbrowser
+
+
+bot = telebot.TeleBot('8245319939:AAGR2doXdSeL9QlP_4g9n5BREwb9rbWmSHc')
+name = ''
+API='5e2030aa2d00712c8c1fe80c6bff3ae8'
+
+@bot.message_handler(commands=['start'])
+def start(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    btn1 = types.KeyboardButton('Перейти на сайт')
+    btn2 = types.KeyboardButton('Список команд')
+    btn3 = types.KeyboardButton('Узнать свой ID')
+    markup.row(btn1)
+    markup.row(btn2, btn3)
+    file = open('Картинки/заза.webp', 'rb')
+    bot.send_photo(message.chat.id, file)
+
+    bot.send_message(message.chat.id, f'Привет, <b>@{message.from_user.username}</b>! Чем помочь?🤓',reply_markup=markup,parse_mode='html' )
+
+@bot.message_handler(commands=['weather'])
+def weather(message):
+    bot.send_message(message.chat.id, f'Напиши название города, чтобы узнать погоду в нем')
+
+
+@bot.message_handler(commands=['register'])
+def start(message):
+    conn = sqlite3.connect('kuzk.sql')
+    cur = conn.cursor()
+
+    cur.execute('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(50), pass VARCHAR(50))')
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    bot.send_message(message.chat.id, '<i>Cейчас произойдет регистрация.</i>\n <b>Введите ваше имя!</b>', parse_mode='html')
+    bot.register_next_step_handler(message, user_name)
+
+def user_name(message):
+    global name
+    name = message.text.strip()
+    bot.send_message(message.chat.id, '<b>Введите пароль</b>',parse_mode='html')
+    bot.register_next_step_handler(message, user_pass)
+
+def user_pass(message):
+    password = message.text.strip()
+    conn = sqlite3.connect('kuzk.sql')
+    cur = conn.cursor()
+
+    cur.execute("INSERT INTO users (name, pass)VALUES ('%s', '%s')"% (name, password))
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    markup = telebot.types.InlineKeyboardMarkup()
+    markup.add(telebot.types.InlineKeyboardButton('Список пользователей', callback_data='users'))
+    bot.send_message(message.chat.id, '<b>Регистрация прошла успешно!</b>', reply_markup=markup, parse_mode='html')
+
+@bot.callback_query_handler(func=lambda call: True)
+def callback(call):
+    conn = sqlite3.connect('kuzk.sql')
+    cur = conn.cursor()
+
+    cur.execute('SELECT * FROM users')
+    users= cur.fetchall()
+    info=''
+    for el in users:
+        info+=(f'<b>Имя:</b> {el[1]}, <b>Пароль:</b>{el[2]}\n')
+    cur.close()
+    conn.close()
+    bot.send_message(call.message.chat.id, info, parse_mode='html')
+
+@bot.message_handler(commands=['info'])
+def main(message):
+    bot.send_message(message.chat.id,'<b>Я раб Александра Кузнецова.</b>\n Используя меня, как лабораторную крысу, он познает азы создания телеграмм ботов.\n <code>Смысл в моем функционале искать не стоит.</code>', parse_mode='html')
+    file = open('Картинки/rk.png', 'rb')
+    bot.send_photo(message.chat.id, file)
+@bot.message_handler(commands=['help'])
+def main(message):
+    bot.send_message(message.chat.id,'<b>Никто тебе не поможет</b>', parse_mode='html')
+    file = open('Картинки/sn.webp', 'rb')
+    bot.send_photo(message.chat.id, file)
+
+@bot.message_handler(commands=['cock'])
+def main(message):
+    bot.send_message(message.chat.id,'<b>SUCK BALLS NIGGER</b>', parse_mode='html')
+    file = open('Картинки/ng.jpg', 'rb')
+    bot.send_photo(message.chat.id, file)
+
+
+@bot.message_handler(content_types=['text'])
+def on_click(message):
+    if message.text.lower()=='Перейти на сайт'.lower():
+        bot.send_message(message.chat.id, 'https://yandex.ru/images/search?from=tabbar&img_url=https%3A%2F%2Fxn--80abvf7ap.xn--p1ai%2Fupload%2Fiblock%2F1e0%2F1oa697ttf35sldk1w5mrc0m2rmwjnklc.jpg&lr=44&pos=13&rpt=simage&text=здесь%20будет%20будущий%20сайт')
+    if message.text.lower()=='Список команд'.lower():
+        bot.send_message(message.chat.id, '<b>Конечно! Вот список доступных команд:</b>\n /help - <i>команда для вызова поддержки</i>\n /info - <i>даст информацию о боте</i>\n Еще бот принимает фотографии!\n /register - <i>позволяет зарегистрироваться  в базе данных</i>',parse_mode='html')
+    if message.text.lower()=='Узнать свой ID'.lower():
+        bot.send_message(message.chat.id, f'ID: {message.from_user.id}')
+    if message.text.lower()=='Привет'.lower():
+        bot.send_message(message.chat.id, f'Привет, <b>@{message.from_user.username}</b>!', parse_mode='html')
+
+
+
+@bot.message_handler(content_types=['photo'])
+def get_photo(message):
+    markup = types.InlineKeyboardMarkup()
+    markup.add(types.InlineKeyboardButton('Перейти на сайт', url='https://math-ege.sdamgia.ru/'))
+    markup.add(types.InlineKeyboardButton('Удалить фото', callback_data='Delete'))
+    markup.add(types.InlineKeyboardButton('Изменить текст', callback_data='Edit'))
+    bot.reply_to(message,  'Отличная фотография!', reply_markup=markup)
+
+@bot.callback_query_handler(func=lambda callback: True)
+def callback_message(callback):
+    if callback.data=='Delete':
+        bot.delete_message(callback.message.chat.id, callback.message.message_id - 1)
+    if callback.data=='Edit':
+        bot.edit_message_text('я пока хз как это работает', callback.message.chat.id, callback.message.message_id)
+
+# @bot.message_handler(content_types=['text'])
+#def info(message):
+#   if message.text.lower()=='привет':
+#       bot.send_message(message.chat.id, f'Привет, {message.from_user.username}!')
+#    if message.text.lower()=='id':
+#        bot.reply_to(message, f'ID: {message.from_user.id}')
+#    if message.text.lower()=='пук':
+#        bot.reply_to(message, f'Привет, любимая, отпарвь свою любую фотку, на которой есть ты' )
+#    if message.text.lower()=='Перейти на сайт':
+#        bot.reply_to(message, f'https://www.twitch.tv/' )
+
+
+
+bot.polling(none_stop=True)
